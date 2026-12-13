@@ -16,6 +16,22 @@ final class ControlModel {
     var volume: Float = 0
     var symbol = "speaker.wave.2.fill"
     var visible = false { didSet { HUDPanel.shared.setVisible(visible) } }
+    @ObservationIgnored private var flashTask: Task<Void, Never>?
+
+    /// Briefly shows the HUD with `symbol`, unless gesture controls already have it open.
+    func flash(_ symbol: String) {
+        self.symbol = symbol
+        volume = SystemVolume.level
+        guard !visible || flashTask != nil else { return }
+        visible = true
+        flashTask?.cancel()
+        flashTask = Task {
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            flashTask = nil
+            if self.symbol == symbol { visible = false }  // gestures took over otherwise
+        }
+    }
 }
 
 nonisolated enum SystemVolume {

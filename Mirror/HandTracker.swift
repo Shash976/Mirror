@@ -4,6 +4,7 @@ nonisolated final class HandTracker {
     private typealias Joint = VNHumanHandPoseObservation.JointName
     private let request = VNDetectHumanHandPoseRequest()
     private let gestures = GestureMachine()
+    private let claps = ClapDetector()
     private var pinching = false
     private var smooth: CGPoint?
 
@@ -15,6 +16,15 @@ nonisolated final class HandTracker {
         let w = Double(CVPixelBufferGetWidth(frame)), h = Double(CVPixelBufferGetHeight(frame))
         let hands = (request.results ?? []).compactMap { try? $0.recognizedPoints(.all) }
 
+        claps.update(palms: hands.compactMap { p in
+            guard let wrist = p[.wrist], let knuckle = p[.middleMCP],
+                  wrist.confidence > 0.3, knuckle.confidence > 0.3 else { return nil }
+            return ClapDetector.Palm(
+                center: CGPoint(x: knuckle.x * w, y: knuckle.y * h),
+                size: hypot((wrist.x - knuckle.x) * w, (wrist.y - knuckle.y) * h))
+        })
+
+        // One-hand gestures pause while two hands are in view, so claps don't touch volume
         guard hands.count == 1, let p = hands.first,
               [Joint.wrist, .middleMCP, .thumbTip, .indexTip]
                   .allSatisfy({ (p[$0]?.confidence ?? 0) > 0.4 })
