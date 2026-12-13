@@ -3,14 +3,33 @@ import AVFoundation
 
 struct PopoverView: View {
     @Bindable private var model = ControlModel.shared
+    private let access = EventAccess.shared
 
     var body: some View {
         VStack {
             CameraView().frame(width: 360, height: 270)
-            Toggle("Keep gestures on", isOn: $model.keepRunning)
-                .toggleStyle(.switch)
-                .padding(.bottom, 8)
+            if !access.granted {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("Media keys need Accessibility access. Turn on Mirror, then relaunch.",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout)
+                    HStack {
+                        Button("Open Settings") { access.openSettings() }
+                        Button("Relaunch") { access.relaunch() }
+                    }
+                }
+                .padding(.horizontal, 12)
+            }
+            HStack {
+                Toggle("Keep gestures on", isOn: $model.keepRunning)
+                    .toggleStyle(.switch)
+                Spacer()
+                Button("Quit") { NSApp.terminate(nil) }
+            }
+            .padding([.horizontal, .bottom], 12)
         }
+        .frame(width: 360)
+        .onAppear { access.refresh() }
     }
 }
 
