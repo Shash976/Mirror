@@ -8,11 +8,13 @@
 
 import AVFoundation
 
-nonisolated final class CameraManager: NSObject, @unchecked Sendable {
+nonisolated final class CameraManager: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     static let shared = CameraManager()
     private var popoverVisible = false
     let session = AVCaptureSession()
     private let sessionQueue = DispatchQueue(label: "camera.session")
+    private let frameQueue = DispatchQueue(label: "camera.frames")
+    private let tracker = HandTracker()
 
     override init() {
         super.init()
@@ -31,5 +33,15 @@ nonisolated final class CameraManager: NSObject, @unchecked Sendable {
               let input = try? AVCaptureDeviceInput(device: camera),
               session.canAddInput(input) else { return }
         session.addInput(input)
+
+        let output = AVCaptureVideoDataOutput()
+        output.alwaysDiscardsLateVideoFrames = true
+        output.setSampleBufferDelegate(self, queue: frameQueue)
+        if session.canAddOutput(output) { session.addOutput(output) }
+    }
+
+    func captureOutput(_ output: AVCaptureOutput, didOutput buffer: CMSampleBuffer,
+                       from connection: AVCaptureConnection) {
+        if let frame = CMSampleBufferGetImageBuffer(buffer) { tracker.process(frame) }
     }
 }
