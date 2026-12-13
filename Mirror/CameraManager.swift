@@ -11,6 +11,7 @@ import AVFoundation
 nonisolated final class CameraManager: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     static let shared = CameraManager()
     private var popoverVisible = false
+    private var keepRunning = false
     let session = AVCaptureSession()
     private let sessionQueue = DispatchQueue(label: "camera.session")
     private let frameQueue = DispatchQueue(label: "camera.frames")
@@ -22,9 +23,10 @@ nonisolated final class CameraManager: NSObject, AVCaptureVideoDataOutputSampleB
     }
 
     func setPopoverVisible(_ on: Bool) { sessionQueue.async { self.popoverVisible = on; self.refresh() } }
+    func setKeepRunning(_ on: Bool) { sessionQueue.async { self.keepRunning = on; self.refresh() } }
 
     private func refresh() {
-        let wanted = popoverVisible
+        let wanted = popoverVisible || keepRunning
         if wanted && !session.isRunning { session.startRunning() }
         else if !wanted && session.isRunning { session.stopRunning() }    }
 

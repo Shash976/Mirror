@@ -16,6 +16,7 @@ final class ControlModel {
     var volume: Float = 0
     var symbol = "speaker.wave.2.fill"
     var visible = false { didSet { HUDPanel.shared.setVisible(visible) } }
+    var keepRunning = false { didSet { CameraManager.shared.setKeepRunning(keepRunning) } }
     @ObservationIgnored private var flashTask: Task<Void, Never>?
 
     /// Briefly shows the HUD with `symbol`, unless gesture controls already have it open.

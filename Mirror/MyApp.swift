@@ -2,9 +2,14 @@ import SwiftUI
 import AVFoundation
 
 struct PopoverView: View {
+    @Bindable private var model = ControlModel.shared
+
     var body: some View {
         VStack {
             CameraView().frame(width: 360, height: 270)
+            Toggle("Keep gestures on", isOn: $model.keepRunning)
+                .toggleStyle(.switch)
+                .padding(.bottom, 8)
         }
     }
 }
